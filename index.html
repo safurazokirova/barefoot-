@@ -270,21 +270,26 @@ const ADMIN_ID = "8794995498";
       : `Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU`;
   }
 
-  function renderGrid() {
+    function renderGrid() {
     const grid = document.getElementById('productGrid');
     grid.innerHTML = '';
     products.forEach(p => {
       const name = lang === 'ru' ? p.name_ru : p.name_uz;
-      const colorsCount = p.colors.length;
       const minS = p.sizes.at(0);
       const maxS = p.sizes.at(-1);
       const firstImg = p.colors.at(0).img;
+      const dotsHtml = p.colors.map(c =>
+        `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};border:1px solid #ccc;"></span>`
+      ).join('');
       grid.innerHTML += `
         <div class="card" onclick="openDetail(${p.id})">
           <img src="${firstImg}" alt="${name}">
           <div class="card-body">
             <div class="card-title">${name}</div>
-            <div class="card-sub">${colorsCount} ${lang === 'ru' ? 'расцветки' : 'xil rang'} • ${minS}–${maxS}</div>
+            <div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
+              ${dotsHtml}
+              <span class="card-sub">• ${minS}–${maxS}</span>
+            </div>
             <div class="card-price">${p.price.toLocaleString()} сум</div>
             <button class="open-btn">${lang === 'ru' ? 'Выбрать цвет и размер' : 'Rang va o‘lcham tanlash'}</button>
           </div>
