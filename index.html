@@ -494,7 +494,7 @@ const ADMIN_ID = "8794995498";
 
     if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
       try {
-        await fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
+        await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
