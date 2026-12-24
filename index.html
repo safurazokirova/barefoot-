@@ -191,9 +191,20 @@
         <option value="Регионы Узбекистана">Доставка по Узбекистану</option>
         <option value="Самовывоз (Массив Ялангач, 5)">Самовывоз (Массив Ялангач, 5)</option>
       </select><input type="text" id="custAddress" placeholder="Район, улица, дом, ориентир / Manzil" />
+         <div style="background:#f4f6f8; border:1px solid #e0e4e8; border-radius:12px; padding:12px; margin-top:10px; font-size:14px;">
+        <div style="font-weight:600; margin-bottom:6px;" data-ru="💳 Оплата переводом на карту (Humo):" data-uz="💳 Karta orqali to‘lov (Humo):">💳 Оплата переводом на карту (Humo):</div>
+        <div style="display:flex; justify-content:space-between; align-items:center; background:#fff; padding:8px 10px; border-radius:8px; border:1px dashed #cbd2d9; margin-bottom:6px;">
+          <span style="font-family:monospace; font-size:15px; font-weight:700;">9860 6067 4162 4005</span>
+          <button type="button" onclick="copyCardNum(this)" style="background:#111; color:#fff; border:none; border-radius:6px; padding:5px 10px; font-size:12px; cursor:pointer;" data-ru="Копировать" data-uz="Nusxalash">Копировать</button>
+        </div>
+        <div style="font-size:13px; color:#555; margin-bottom:10px;">Получатель / Qabul qiluvchi: <b>Ruzmamatova Dilnoza</b></div>
+        
+        <label style="display:block; font-weight:600; margin-bottom:4px; color:#d93025;" data-ru="📎 Прикрепите скриншот чека (обязательно):" data-uz="📎 To‘lov chekini yuklang (majburiy):">📎 Прикрепите скриншот чека (обязательно):</label>
+        <input type="file" id="receiptFile" accept="image/*" style="width:100%; font-size:13px; background:#fff; padding:6px; border-radius:8px; border:1px solid #ccc;" />
+      </div>
     </div>
 
-    <button class="primary-btn" onclick="submitOrder()" data-ru="Оформить заказ" data-uz="Buyurtma berish">Оформить заказ</button>
+    <button class="primary-btn" id="submitOrderBtn" onclick="submitOrder()" data-ru="Оформить заказ" data-uz="Buyurtma berish">Оформить заказ</button>
   </div>
 </div>
 
