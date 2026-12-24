@@ -511,41 +511,75 @@ const ADMIN_ID = "8794995498";
       return;
     }
 
-    const formattedPhone = digits.length === 9 ? `+998${digits}` : `+${digits}`;
-    const finalAddress = delivery.includes('Самовывоз') ? 'Массив Ялангач, 5' : address;
+      const receiptInput = document.getElementById('receiptFile');
+  if (!receiptInput || !receiptInput.files || receiptInput.files.length === 0) {
+    alert(lang === 'ru'
+      ? 'Оплата не подтверждена! Сначала переведите сумму на карту и прикрепите скриншот чека.'
+      : 'To‘lov tasdiqlanmadi! Avval kartaga pul o‘tkazing va to‘lov chekini yuklang.');
+    return;
+  }
+  const receiptFile = receiptInput.files[0];
 
-    let text = `👟 Новый заказ Barefoot UZ\n\n`;
-    text += `👤 Имя: ${nameClean}\n📞 Телефон: ${formattedPhone}\n🚚 Способ: ${delivery}\n📍 Адрес: ${finalAddress}\n\nТовары:\n`;
-    let total = 0;
-    cart.forEach((i, idx) => {
-      const sum = i.prod.price * i.qty;
-      total += sum;
-      const cName = i.prod.colors.at(i.colorIdx).name_ru;
-      text += `${idx + 1}. ${i.prod.name_ru} (${cName}, р-р ${i.size}) × ${i.qty} = ${sum.toLocaleString()} сум\n`;
-    });
-    text += `\n💰 Итого: ${total.toLocaleString()} сум`;
+  const btn = document.getElementById('submitOrderBtn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = lang === 'ru' ? 'Отправка чека...' : 'Chek yuborilmoqda...';
+  }
 
-    if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
-      try {
-        await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
-        });
-      } catch (e) {}
-    }
+  const formattedPhone = digits.length === 9 ? `+998${digits}` : `+${digits}`;
+  const finalAddress = delivery.includes('Самовывоз') ? 'Массив Ялангач, 5' : address;
 
-    const encodedText = encodeURIComponent(text);
-    const managerUrl = "https://t.me/barefoot_uzb?text=" + encodedText;
+  let text = `👟 Новый заказ Barefoot UZ\n\n`;
+  text += `👤 Имя: ${nameClean}\n📞 Телефон: ${formattedPhone}\n🚚 Способ: ${delivery}\n📍 Адрес: ${finalAddress}\n\nТовары:\n`;
+  let total = 0;
+  cart.forEach((i, idx) => {
+    const sum = i.prod.price * i.qty;
+    total += sum;
+    const cName = i.prod.colors.at(i.colorIdx).name_ru;
+    text += `${idx + 1}. ${i.prod.name_ru} (${cName}, р-р ${i.size}) × ${i.qty} = ${sum.toLocaleString()} сум\n`;
+  });
+  text += `\n💰 Итого: ${total.toLocaleString()} сум`;
+  text += `\n💳 Оплата: Перевод на карту (чек прикреплен)`;
 
-    cart = new Array();
-    updateCartUI();
+  if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
+    try {
+      const formData = new FormData();
+      formData.append('chat_id', ADMIN_ID);
+      formData.append('photo', receiptFile);
+      formData.append('caption', text);
 
-    if (tg && tg.openTelegramLink) {
-      tg.openTelegramLink(managerUrl);
-    } else {
-      window.location.href = managerUrl;
-    }
+      await fetch('https://' + 'api.telegram.org/bot' + BOT_TOKEN + '/sendPhoto', {
+        method: 'POST',
+        body: formData
+      });
+    } catch (e) {}
+  }
+
+  const encodedText = encodeURIComponent(text);
+  const managerUrl = 'https://' + 't.me/barefoot_uzb?text=' + encodedText;
+
+  cart = new Array();
+  receiptInput.value = '';
+  if (btn) {
+    btn.disabled = false;
+    btn.textContent = lang === 'ru' ? 'Оформить заказ' : 'Buyurtma berish';
+  }
+  updateCartUI();
+
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(managerUrl);
+  } else {
+    window.location.href = managerUrl;
+  }
+}
+
+function copyCardNum(btn) {
+  navigator.clipboard.writeText('9860606741624005');
+  const oldText = btn.textContent;
+  btn.textContent = lang === 'ru' ? 'Скопировано ✓' : 'Nusxalandi ✓';
+  setTimeout(() => { btn.textContent = oldText; }, 2000);
+}
+
   }
   renderGrid();
   notifyVisit();
