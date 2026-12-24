@@ -237,4 +237,253 @@ const ADMIN_ID = "8794995498";
     const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
     const userInfo = u
       ? `${u.first_name || ''} ${u.last_name || ''} (@${u.username || 'без username'}, ID: ${u.id})`
-      : 'Гость';
+      : 'Гость';    const msg = `👀 <b>Новый посетитель в Barefoot UZ</b>\n👤 ${userInfo}`;
+    try {
+      await fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: CHANNEL_ID, text: msg, parse_mode: 'HTML' })
+      });
+    } catch (e) {}
+  }
+
+  function toggleLang() {
+    lang = lang === 'ru' ? 'uz' : 'ru';
+    document.getElementById('langBtn').innerText = lang === 'ru' ? "O'zbekcha" : "Русский";
+    document.querySelectorAll('[data-ru]').forEach(el => {
+      el.innerText = el.getAttribute('data-' + lang);
+    });
+    renderGrid();
+    updateCartUI();
+  }
+
+  function calcSize() {
+    const mm = parseInt(document.getElementById('footMm').value);
+    const res = document.getElementById('calcRes');
+    if (!mm || mm < 200 || mm > 310) {
+      res.innerText = lang === 'ru' ? 'Введите длину от 200 до 310 мм' : '200 dan 310 mm gacha kiriting';
+      return;
+    }
+    const euSize = Math.round((mm + 10) / 6.67);
+    res.innerText = lang === 'ru'
+      ? `Рекомендуемый размер (с запасом 10 мм): ~${euSize} EU`
+      : `Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU`;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('productGrid');
+    grid.innerHTML = '';
+    products.forEach(p => {
+      const name = lang === 'ru' ? p.name_ru : p.name_uz;
+      const colorsCount = p.colors.length;
+      const minS = p.sizes.at(0);
+      const maxS = p.sizes.at(-1);
+      const firstImg = p.colors.at(0).img;
+      grid.innerHTML += `
+        <div class="card" onclick="openDetail(${p.id})">
+          <img src="${firstImg}" alt="${name}">
+          <div class="card-body">
+            <div class="card-title">${name}</div>
+            <div class="card-sub">${colorsCount} ${lang === 'ru' ? 'расцветки' : 'xil rang'} • ${minS}–${maxS}</div>
+            <div class="card-price">${p.price.toLocaleString()} сум</div>
+            <button class="open-btn">${lang === 'ru' ? 'Выбрать цвет и размер' : 'Rang va o‘lcham tanlash'}</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  function openDetail(prodId) {
+    activeProd = products.find(p => p.id === prodId);
+    activeColorIdx = 0;
+    activeSize = null;
+    renderDetail();
+    document.getElementById('detailModal').style.display = 'flex';
+  }
+
+  function closeDetail() {
+    document.getElementById('detailModal').style.display = 'none';
+  }
+
+  function renderDetail() {
+    const p = activeProd;
+    const color = p.colors.at(activeColorIdx);
+    document.getElementById('detTitle').innerText = lang === 'ru' ? p.name_ru : p.name_uz;
+    document.getElementById('detImg').src = color.img;
+    document.getElementById('detPrice').innerText = `${p.price.toLocaleString()} сум`;
+
+    const cBox = document.getElementById('detColors');
+    cBox.innerHTML = p.colors.map((c, idx) => `
+      <button class="color-btn ${idx === activeColorIdx ? 'active' : ''}" onclick="selectColor(${idx})">
+        <span class="dot" style="background:${c.hex}"></span>
+        ${lang === 'ru' ? c.name_ru : c.name_uz}
+      </button>
+    `).join('');
+
+    const sBox = document.getElementById('detSizes');
+    sBox.innerHTML = p.sizes.map(s => {
+      const inCart = getCartQty(p.id, activeColorIdx, s);
+      const left = p.stockPerSize - inCart;
+      return `
+        <div class="size-btn ${activeSize === s ? 'active' : ''}" onclick="selectSize(${s}, ${left})">
+          <b>${s}</b>
+          <small>${left} ${lang === 'ru' ? 'шт.' : 'dona'}</small>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function selectColor(idx) {
+    activeColorIdx = idx;
+    renderDetail();
+  }
+
+  function selectSize(s, left) {
+    if (left <= 0) {
+      alert(lang === 'ru' ? 'Этот размер закончился' : 'Bu o‘lcham tugagan');
+      return;
+    }
+    activeSize = s;
+    renderDetail();
+  }
+
+  function getCartQty(prodId, colorIdx, size) {
+    const key = `${prodId}_${colorIdx}_${size}`;
+    const item = cart.find(i => i.key === key);
+    return item ? item.qty : 0;
+  }
+
+  function addFromDetail() {
+    if (!activeSize) {
+      alert(lang === 'ru' ? 'Выберите размер!' : 'O‘lchamni tanlang!');
+      return;
+    }
+    const key = `${activeProd.id}_${activeColorIdx}_${activeSize}`;
+    const existing = cart.find(i => i.key === key);
+    if (existing) {
+      if (existing.qty >= activeProd.stockPerSize) {
+        alert(lang === 'ru' ? 'Максимум 4 шт. в наличии' : 'Omborda maksimal 4 dona');
+        return;
+      }
+      existing.qty += 1;
+    } else {
+      cart.push({
+        key: key,
+        prod: activeProd,
+        colorIdx: activeColorIdx,
+        size: activeSize,
+        qty: 1
+      });
+    }
+    closeDetail();
+    updateCartUI();
+  }
+
+  function changeQty(key, delta) {
+    const idx = cart.findIndex(i => i.key === key);
+    if (idx === -1) return;
+    const item = cart.at(idx);
+    if (delta > 0 && item.qty >= item.prod.stockPerSize) {
+      alert(lang === 'ru' ? 'В наличии только 4 шт.' : 'Omborda faqat 4 dona bor');
+      return;
+    }
+    item.qty += delta;
+    if (item.qty <= 0) cart.splice(idx, 1);
+    updateCartUI();
+    renderCartItems();
+  }
+
+  function removeItem(key) {
+    cart = cart.filter(i => i.key !== key);
+    updateCartUI();
+    renderCartItems();
+  }
+
+  function updateCartUI() {
+    const bar = document.getElementById('cartBar');
+    const count = cart.reduce((s, i) => s + i.qty, 0);
+    const total = cart.reduce((s, i) => s + i.prod.price * i.qty, 0);
+    if (count === 0) {
+      bar.style.display = 'none';
+      closeCart();
+      return;
+    }
+    bar.style.display = 'flex';
+    document.getElementById('cartCount').innerText = lang === 'ru' ? `Корзина (${count})` : `Savat (${count})`;
+    document.getElementById('cartTotal').innerText = `${total.toLocaleString()} сум`;
+  }
+
+  function openCart() {
+    renderCartItems();
+    document.getElementById('cartModal').style.display = 'flex';
+  }
+
+  function closeCart() {
+    document.getElementById('cartModal').style.display = 'none';
+  }
+
+  function renderCartItems() {
+    const box = document.getElementById('cartItems');
+    box.innerHTML = '';
+    cart.forEach(item => {
+      const name = lang === 'ru' ? item.prod.name_ru : item.prod.name_uz;
+      const colorObj = item.prod.colors.at(item.colorIdx);
+      const color = lang === 'ru' ? colorObj.name_ru : colorObj.name_uz;
+      box.innerHTML += `
+        <div class="cart-item">
+          <div>
+            <b>${name}</b><br>
+            <small>${color} • ${lang === 'ru' ? 'Размер' : 'O‘lcham'}: ${item.size}</small><br>
+            <small><b>${(item.prod.price * item.qty).toLocaleString()} сум</b></small>
+          </div>
+          <div class="qty-box">
+            <button class="qty-btn" onclick="changeQty('${item.key}', -1)">-</button>
+            <span>${item.qty}</span>
+            <button class="qty-btn" onclick="changeQty('${item.key}', 1)">+</button>
+            <button class="del-btn" onclick="removeItem('${item.key}')">✕</button>
+          </div>
+        </div>
+      `;
+    });
+  }
+
+  async function submitOrder() {
+    const name = document.getElementById('custName').value.trim();
+    const phone = document.getElementById('custPhone').value.trim();
+    const delivery = document.getElementById('deliveryType').value;
+
+    if (!name || !phone) {
+      alert(lang === 'ru' ? 'Введите имя и телефон' : 'Ism va telefon raqamingizni kiriting');
+      return;
+    }
+
+    let text = `👟 <b>Новый заказ Barefoot UZ</b>\n\n`;
+    text += `👤 Имя: ${name}\n📞 Телефон: ${phone}\n🚚 Доставка: ${delivery}\n\n<b>Товары:</b>\n`;
+    let total = 0;
+    cart.forEach((i, idx) => {
+      const sum = i.prod.price * i.qty;
+      total += sum;
+      const cName = i.prod.colors.at(i.colorIdx).name_ru;
+      text += `${idx + 1}. ${i.prod.name_ru} (${cName}, р-р ${i.size}) × ${i.qty} = ${sum.toLocaleString()} сум\n`;
+    });
+    text += `\n💰 <b>Итого: ${total.toLocaleString()} сум</b>`;
+
+    if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
+      await fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: ADMIN_ID, text: text, parse_mode: 'HTML' })
+      });
+    }
+
+    alert(lang === 'ru' ? 'Заказ отправлен! Менеджер свяжется с вами.' : 'Buyurtma yuborildi! Menejer siz bilan bog‘lanadi.');
+    cart = new Array();
+    updateCartUI();
+  }
+
+  renderGrid();
+  notifyVisit();
+</script>
+</body>
+</html>
+
