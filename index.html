@@ -181,7 +181,7 @@
         <option value="Ташкент (курьер)">Доставка по Ташкенту</option>
         <option value="Регионы Узбекистана">Доставка по Узбекистану</option>
         <option value="Самовывоз (Массив Ялангач, 5)">Самовывоз (Массив Ялангач, 5)</option>
-      </select>
+      </select><input type="text" id="custAddress" placeholder="Район, улица, дом, ориентир / Manzil" />
     </div>
 
     <button class="primary-btn" onclick="submitOrder()" data-ru="Оформить заказ" data-uz="Buyurtma berish">Оформить заказ</button>
@@ -447,7 +447,73 @@ const ADMIN_ID = "8794995498";
     });
   }
 
-  async function submitOrder() {
+    async function submitOrder() {
+    const name = document.getElementById('custName').value.trim();
+    const phoneRaw = document.getElementById('custPhone').value.trim();
+    const delivery = document.getElementById('deliveryType').value;
+    const address = document.getElementById('custAddress').value.trim();
+
+    const nameClean = name.replace(/[^a-zA-Zа-яА-ЯёЁўқғҳЎҚҒҲ\s'-]/g, '');
+    if (nameClean.length < 3) {
+      alert(lang === 'ru'
+        ? 'Введите корректное имя (минимум 3 буквы)'
+        : 'To‘g‘ri ism kiriting (kamida 3 ta harf)');
+      return;
+    }
+
+    const digits = phoneRaw.replace(/\D/g, '');
+    const isUzValid = (digits.length === 9 && /^(9[0-9]|33|50|55|71|77|88)/.test(digits)) ||
+                      (digits.length === 12 && /^998(9[0-9]|33|50|55|71|77|88)/.test(digits));
+    if (!isUzValid) {
+      alert(lang === 'ru'
+        ? 'Введите правильный номер телефона Узбекистана (например: +998 90 123 45 67)'
+        : 'O‘zbekiston telefon raqamini to‘g‘ri kiriting (masalan: +998 90 123 45 67)');
+      return;
+    }
+
+    if (!delivery.includes('Самовывоз') && address.length < 5) {
+      alert(lang === 'ru'
+        ? 'Укажите точный адрес или ориентир для доставки'
+        : 'Yetkazib berish uchun aniq manzil yoki mo‘ljalni kiriting');
+      return;
+    }
+
+    const formattedPhone = digits.length === 9 ? `+998${digits}` : `+${digits}`;
+    const finalAddress = delivery.includes('Самовывоз') ? 'Массив Ялангач, 5' : address;
+
+    let text = `👟 Новый заказ Barefoot UZ\n\n`;
+    text += `👤 Имя: ${nameClean}\n📞 Телефон: ${formattedPhone}\n🚚 Способ: ${delivery}\n📍 Адрес: ${finalAddress}\n\nТовары:\n`;
+    let total = 0;
+    cart.forEach((i, idx) => {
+      const sum = i.prod.price * i.qty;
+      total += sum;
+      const cName = i.prod.colors.at(i.colorIdx).name_ru;
+      text += `${idx + 1}. ${i.prod.name_ru} (${cName}, р-р ${i.size}) × ${i.qty} = ${sum.toLocaleString()} сум\n`;
+    });
+    text += `\n💰 Итого: ${total.toLocaleString()} сум`;
+
+    if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
+      try {
+        await fetch("https://telegram.org" + BOT_TOKEN + "/sendMessage", {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ chat_id: ADMIN_ID, text: text })
+        });
+      } catch (e) {}
+    }
+
+    const encodedText = encodeURIComponent(text);
+    const managerUrl = "https://t.me" + encodedText;
+
+    cart = new Array();
+    updateCartUI();
+
+    if (tg && tg.openTelegramLink) {
+      tg.openTelegramLink(managerUrl);
+    } else {
+      window.location.href = managerUrl;
+    }
+  }
     const name = document.getElementById('custName').value.trim();
     const phone = document.getElementById('custPhone').value.trim();
     const delivery = document.getElementById('deliveryType').value;
