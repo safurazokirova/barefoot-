@@ -213,6 +213,11 @@
   tg.expand();
   const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKG0HVyZd5y3veJYwmiw9Gw7QUxSLqcHACGYJq1qOcgqIZaFm4NYJ6H1aIIh4O-9UrsA/exec";
 let products = [];
+  let lang = 'ru';
+let cart = [];
+let activeProd = null;
+let activeColorIdx = 0;
+let activeSize = null;
 
 async function loadProducts() {
   try {
