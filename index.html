@@ -220,10 +220,22 @@ let activeColorIdx = 0;
 let activeSize = null;
 
 async function loadProducts() {
+  const cached = localStorage.getItem('barefoot_products');
+  if (cached) {
+    try {
+      products = JSON.parse(cached);
+      renderGrid();
+    } catch (e) {}
+  }
+
   try {
     const resp = await fetch(SCRIPT_URL);
-    products = await resp.json();
-    renderGrid();
+    const fresh = await resp.json();
+    if (Array.isArray(fresh) && fresh.length > 0) {
+      products = fresh;
+      localStorage.setItem('barefoot_products', JSON.stringify(fresh));
+      renderGrid();
+    }
   } catch (e) {
     console.error(e);
   }
