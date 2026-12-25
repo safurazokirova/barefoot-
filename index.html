@@ -211,62 +211,37 @@
 <script>
   const tg = window.Telegram.WebApp;
   tg.expand();
+  const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzKG0HVyZd5y3veJYwmiw9Gw7QUxSLqcHACGYJq1qOcgqIZaFm4NYJ6H1aIIh4O-9UrsA/exec";
+let products = [];
 
-  const BOT_TOKEN = "9090521070:AAH0gfkViN4rI-XnQ2t8oM5dNIX1pILGl4w";
-const CHANNEL_ID = "-1005884795285";
-const ADMIN_ID = "8794995498";
-
-
-  let lang = 'ru';
-  let cart = new Array();
-  let activeProd = null;
-  let activeColorIdx = 0;
-  let activeSize = null;
-
-  const products = new Array(
-    {
-      id: 1,
-      name_ru: 'Кроссовки Hobibear Classic',
-      name_uz: 'Hobibear Classic krossovkalari',
-      price: 530000,
-      sizes: new Array(37, 38, 39, 40, 41, 42, 43),
-      stockPerSize: 4,
-      colors: new Array(
-        { name_ru: 'Бордовый', name_uz: 'Bordo', hex: '#8B2635', img: 'm1_1.jpg' },
-        { name_ru: 'Песочный', name_uz: 'Qumrang', hex: '#D2B48C', img: 'm1_2.jpg' },
-        { name_ru: 'Молочный', name_uz: 'Qaymoqrang', hex: '#F3EFE6', img: 'm1_3.jpg' }
-      )
-    },
-    {
-      id: 2,
-      name_ru: 'Кроссовки Hobibear Street',
-      name_uz: 'Hobibear Street krossovkalari',
-      price: 530000,
-      sizes: new Array(37, 38, 39, 40, 41, 42, 43, 44, 45, 46),
-      stockPerSize: 4,
-      colors: new Array(
-        { name_ru: 'Коричневый', name_uz: 'Jigarrang', hex: '#4E3B31', img: 'm2_1.jpg' },
-        { name_ru: 'Черный', name_uz: 'Qora', hex: '#1F1F1F', img: 'm2_2.jpg' },
-        { name_ru: 'Белый с серым', name_uz: 'Oq-kulrang', hex: '#E5E7EB', img: 'm2_3.jpg' }
-      )
-    }
-  );
-
-  async function notifyVisit() {
-    if (BOT_TOKEN === "ВАШ_ТОКЕН_БОТА") return;
-    const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
-    const userInfo = u
-      ? `${u.first_name || ''} ${u.last_name || ''} (@${u.username || 'без username'}, ID: ${u.id})`
-      : 'Гость';    const msg = `👀 <b>Новый посетитель в Barefoot UZ</b>\n👤 ${userInfo}`;
-    try {
-      await fetch("https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage", {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chat_id: CHANNEL_ID, text: msg, parse_mode: 'HTML' })
-      });
-    } catch (e) {}
+async function loadProducts() {
+  try {
+    const resp = await fetch(SCRIPT_URL);
+    products = await resp.json();
+    renderGrid();
+  } catch (e) {
+    console.error(e);
   }
-  function openManager() {
+}
+
+async function notifyVisit() {
+  const u = tg.initDataUnsafe && tg.initDataUnsafe.user;
+  const userInfo = u
+    ? `${u.first_name || ''} ${u.last_name || ''} (@${u.username || 'без username'}, ID: ${u.id})`
+    : 'Гость';
+  const msg = `👀 <b>Новый посетитель в Barefoot UZ</b>\n👤 ${userInfo}`;
+  try {
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({ type: 'visit', text: msg })
+    });
+  } catch (e) {}
+}
+
+
+   function openManager() {
     const url = "https://t." + "me/barefoot_uzb";
     if (tg && tg.openTelegramLink) {
       tg.openTelegramLink(url);
@@ -294,8 +269,8 @@ const ADMIN_ID = "8794995498";
     }
     const euSize = Math.round((mm + 10) / 6.67);
     res.innerText = lang === 'ru'
-      ? `Рекомендуемый размер (с запасом 10 мм): ~${euSize} EU`
-      : `Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU`;
+      ? "Рекомендуемый размер (с запасом 10 мм): ~${euSize} EU"
+      : "Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU";
   }
 
     function renderGrid() {
@@ -319,7 +294,7 @@ const ADMIN_ID = "8794995498";
               <span class="card-sub">• ${minS}–${maxS}</span>
             </div>
             <div class="card-price">${p.price.toLocaleString()} сум</div>
-            <button class="open-btn">${lang === 'ru' ? 'Выбрать цвет и размер' : 'Rang va o‘lcham tanlash'}</button>
+            <button class="open-btn">${lang === 'ru' ? "Выбрать цвет и размер" : "Rang va o‘lcham tanlash"}</button>
           </div>
         </div>
       `;
@@ -356,7 +331,8 @@ const ADMIN_ID = "8794995498";
     const sBox = document.getElementById('detSizes');
     sBox.innerHTML = p.sizes.map(s => {
       const inCart = getCartQty(p.id, activeColorIdx, s);
-      const left = p.stockPerSize - inCart;
+      const stock = (color.stocks && color.stocks[s] !== undefined) ? color.stocks[s] : 0;
+const left = stock - inCart;
       return `
         <div class="size-btn ${activeSize === s ? 'active' : ''}" onclick="selectSize(${s}, ${left})">
           <b>${s}</b>
@@ -373,7 +349,7 @@ const ADMIN_ID = "8794995498";
 
   function selectSize(s, left) {
     if (left <= 0) {
-      alert(lang === 'ru' ? 'Этот размер закончился' : 'Bu o‘lcham tugagan');
+      alert(lang === 'ru' ? "Этот размер закончился" : "Bu o‘lcham tugagan");
       return;
     }
     activeSize = s;
@@ -388,14 +364,15 @@ const ADMIN_ID = "8794995498";
 
   function addFromDetail() {
     if (!activeSize) {
-      alert(lang === 'ru' ? 'Выберите размер!' : 'O‘lchamni tanlang!');
+          alert(lang === 'ru' ? 'Выберите размер!' : "O'lchamni tanlang!");
       return;
     }
     const key = `${activeProd.id}_${activeColorIdx}_${activeSize}`;
     const existing = cart.find(i => i.key === key);
     if (existing) {
-      if (existing.qty >= activeProd.stockPerSize) {
-        alert(lang === 'ru' ? 'Максимум 4 шт. в наличии' : 'Omborda maksimal 4 dona');
+        const maxStock = activeProd.colors.at(activeColorIdx).stocks[activeSize] || 0;
+    if (existing.qty >= maxStock) {
+      alert(lang === 'ru' ? `Максимум ${maxStock} шт. в наличии` : `Omborda maksimal ${maxStock} dona`);
         return;
       }
       existing.qty += 1;
@@ -416,8 +393,9 @@ const ADMIN_ID = "8794995498";
     const idx = cart.findIndex(i => i.key === key);
     if (idx === -1) return;
     const item = cart.at(idx);
-    if (delta > 0 && item.qty >= item.prod.stockPerSize) {
-      alert(lang === 'ru' ? 'В наличии только 4 шт.' : 'Omborda faqat 4 dona bor');
+     const maxStock = item.prod.colors.at(item.colorIdx).stocks[item.size] || 0;
+  if (delta > 0 && item.qty >= maxStock) {
+    alert(lang === 'ru' ? `В наличии только ${maxStock} шт.` : `Omborda faqat ${maxStock} dona bor`);
       return;
     }
     item.qty += delta;
@@ -466,7 +444,7 @@ const ADMIN_ID = "8794995498";
         <div class="cart-item">
           <div>
             <b>${name}</b><br>
-            <small>${color} • ${lang === 'ru' ? 'Размер' : 'O‘lcham'}: ${item.size}</small><br>
+          <small>${color} • ${lang === 'ru' ? 'Размер' : "O'lcham"}: ${item.size}</small><br>
             <small><b>${(item.prod.price * item.qty).toLocaleString()} сум</b></small>
           </div>
           <div class="qty-box">
@@ -490,7 +468,7 @@ const ADMIN_ID = "8794995498";
     if (nameClean.length < 3) {
       alert(lang === 'ru'
         ? 'Введите корректное имя (минимум 3 буквы)'
-        : 'To‘g‘ri ism kiriting (kamida 3 ta harf)');
+      : "To'g'ri ism kiriting (kamida 3 ta harf)");
       return;
     }
 
@@ -500,14 +478,14 @@ const ADMIN_ID = "8794995498";
     if (!isUzValid) {
       alert(lang === 'ru'
         ? 'Введите правильный номер телефона Узбекистана (например: +998 90 123 45 67)'
-        : 'O‘zbekiston telefon raqamini to‘g‘ri kiriting (masalan: +998 90 123 45 67)');
+      : "O'zbekiston telefon raqamini to'g'ri kiriting (masalan: +998 90 123 45 67)");
       return;
     }
 
     if (!delivery.includes('Самовывоз') && address.length < 5) {
       alert(lang === 'ru'
         ? 'Укажите точный адрес или ориентир для доставки'
-        : 'Yetkazib berish uchun aniq manzil yoki mo‘ljalni kiriting');
+      : "Yetkazib berish uchun aniq manzil yoki mo'ljalni kiriting");
       return;
     }
 
@@ -515,7 +493,7 @@ const ADMIN_ID = "8794995498";
   if (!receiptInput || !receiptInput.files || receiptInput.files.length === 0) {
     alert(lang === 'ru'
       ? 'Оплата не подтверждена! Сначала переведите сумму на карту и прикрепите скриншот чека.'
-      : 'To‘lov tasdiqlanmadi! Avval kartaga pul o‘tkazing va to‘lov chekini yuklang.');
+      : "To‘lov tasdiqlanmadi! Avval kartaga pul o‘tkazing va to‘lov chekini yuklang.");
     return;
   }
   const receiptFile = receiptInput.files[0];
@@ -541,19 +519,32 @@ const ADMIN_ID = "8794995498";
   text += `\n💰 Итого: ${total.toLocaleString()} сум`;
   text += `\n💳 Оплата: Перевод на карту (чек прикреплен)`;
 
-  if (BOT_TOKEN !== "ВАШ_ТОКЕН_БОТА") {
-    try {
-      const formData = new FormData();
-      formData.append('chat_id', ADMIN_ID);
-      formData.append('photo', receiptFile);
-      formData.append('caption', text);
+  try {
+    const base64Data = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = reject;
+      reader.readAsDataURL(receiptFile);
+    });
 
-      await fetch('https://' + 'api.telegram.org/bot' + BOT_TOKEN + '/sendPhoto', {
-        method: 'POST',
-        body: formData
-      });
-    } catch (e) {}
-  }
+    await fetch(SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: { 'Content-Type': 'text/plain' },
+      body: JSON.stringify({
+        type: 'order',
+        caption: text,
+        photoBase64: base64Data,
+        mimeType: receiptFile.type,
+        items: cart.map(i => ({
+          id: i.prod.id,
+          color: i.prod.colors.at(i.colorIdx).name_ru,
+          size: i.size,
+          qty: i.qty
+        }))
+      })
+    });
+  } catch (e) {}
 
   const encodedText = encodeURIComponent(text);
   const managerUrl = 'https://' + 't.me/barefoot_uzb?text=' + encodedText;
@@ -565,6 +556,7 @@ const ADMIN_ID = "8794995498";
     btn.textContent = lang === 'ru' ? 'Оформить заказ' : 'Buyurtma berish';
   }
   updateCartUI();
+      loadProducts();
 
   if (tg && tg.openTelegramLink) {
     tg.openTelegramLink(managerUrl);
@@ -579,7 +571,7 @@ function copyCardNum(btn) {
   btn.textContent = lang === 'ru' ? 'Скопировано ✓' : 'Nusxalandi ✓';
   setTimeout(() => { btn.textContent = oldText; }, 2000);
   }
-  renderGrid();
+ loadProducts();
   notifyVisit();
 </script>
 </body>
