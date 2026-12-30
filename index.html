@@ -122,7 +122,14 @@
     .form-group input, .form-group select {
       width: 100%; padding: 11px 12px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-size: 14px;
     }
+    .skeleton {
+      height: 260px; border-radius: 16px;
+      background: linear-gradient(90deg, #eee 25%, #e2e2e2 50%, #eee 75%);
+      background-size: 200% 100%; animation: pulse 1.2s infinite;
+    }
+    @keyframes pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
   </style>
+  <link rel="preconnect" href="https://google.com">
 </head>
 <body>
 
@@ -220,25 +227,22 @@ let activeColorIdx = 0;
 let activeSize = null;
 
 async function loadProducts() {
-  const cached = localStorage.getItem('barefoot_products');
-  if (cached) {
-    try {
-      products = JSON.parse(cached);
-      renderGrid();
-    } catch (e) {}
+  const key = 'barefoot_products';
+  const saved = localStorage.getItem(key);
+  if (saved) {
+    try { products = JSON.parse(saved); renderGrid(); } catch (e) {}
+  } else {
+    document.getElementById('productGrid').innerHTML = '<div class="skeleton"></div>'.repeat(4);
   }
-
   try {
-    const resp = await fetch(SCRIPT_URL);
-    const fresh = await resp.json();
-    if (Array.isArray(fresh) && fresh.length > 0) {
-      products = fresh;
-      localStorage.setItem('barefoot_products', JSON.stringify(fresh));
+    const res = await fetch(SCRIPT_URL);
+    const data = await res.json();
+    if (Array.isArray(data) && data.length && JSON.stringify(data) !== saved) {
+      products = data;
+      localStorage.setItem(key, JSON.stringify(data));
       renderGrid();
     }
-  } catch (e) {
-    console.error(e);
-  }
+  } catch (e) {}
 }
 
 async function notifyVisit() {
@@ -290,33 +294,17 @@ async function notifyVisit() {
       : "Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU";
   }
 
-    function renderGrid() {
-    const grid = document.getElementById('productGrid');
-    grid.innerHTML = '';
-    products.forEach(p => {
-      const name = lang === 'ru' ? p.name_ru : p.name_uz;
-      const minS = p.sizes.at(0);
-      const maxS = p.sizes.at(-1);
-      const firstImg = p.colors.at(0).img;
-      const dotsHtml = p.colors.map(c =>
-        `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${c.hex};border:1px solid #ccc;"></span>`
-      ).join('');
-      grid.innerHTML += `
-        <div class="card" onclick="openDetail(${p.id})">
-          <img src="${firstImg}" alt="${name}">
-          <div class="card-body">
-            <div class="card-title">${name}</div>
-            <div style="display:flex;align-items:center;gap:6px;margin:2px 0;">
-              ${dotsHtml}
-              <span class="card-sub">• ${minS}–${maxS}</span>
-            </div>
-            <div class="card-price">${p.price.toLocaleString()} сум</div>
-            <button class="open-btn">${lang === 'ru' ? "Выбрать цвет и размер" : "Rang va o‘lcham tanlash"}</button>
-          </div>
-        </div>
-      `;
-    });
-  }
+function renderGrid() {
+  const isRu = lang === 'ru';
+  const html = products.map(item => {
+    const title = isRu ? item.name_ru : item.name_uz;
+    const range = `${item.sizes[0]}–${item.sizes[item.sizes.length - 1]}`;
+    const imgUrl = item.colors[0].img;
+    const swatches = item.colors.map(col => `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${col.hex};border:1px solid #ccc;"></span>`).join('');
+    return `<div class="card" onclick="openDetail(${item.id})"><img src="${imgUrl}" alt="${title}" loading="lazy" decoding="async"><div class="card-body"><div class="card-title">${title}</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${swatches}<span class="card-sub">• ${range}</span></div><div class="card-price">${item.price.toLocaleString()} сум</div><button class="open-btn">${isRu ? "Выбрать цвет и размер" : "Rang va o'lcham tanlash"}</button></div></div>`;
+  }).join('');
+  document.getElementById('productGrid').innerHTML = html;
+}
 
   function openDetail(prodId) {
     activeProd = products.find(p => p.id === prodId);
