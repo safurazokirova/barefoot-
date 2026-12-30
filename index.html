@@ -301,7 +301,7 @@ function renderGrid() {
     const range = `${item.sizes[0]}–${item.sizes[item.sizes.length - 1]}`;
     const imgUrl = item.colors[0].img;
     const swatches = item.colors.map(col => `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${col.hex};border:1px solid #ccc;"></span>`).join('');
-    return `<div class="card" onclick="openDetail(${item.id})"><img src="${imgUrl}" alt="${title}" loading="lazy" decoding="async"><div class="card-body"><div class="card-title">${title}</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${swatches}<span class="card-sub">• ${range}</span></div><div class="card-price">${item.price.toLocaleString()} сум</div><button class="open-btn">${isRu ? "Выбрать цвет и размер" : "Rang va o'lcham tanlash"}</button></div></div>`;
+    return `<div class="card" onclick="openDetail(${item.id})"><img src="${imgUrl}" alt="${title}" decoding="async"><div class="card-body"><div class="card-title">${title}</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${swatches}<span class="card-sub">• ${range}</span></div><div class="card-price">${item.price.toLocaleString()} сум</div><button class="open-btn">${isRu ? "Выбрать цвет и размер" : "Rang va o'lcham tanlash"}</button></div></div>`;
   }).join('');
   document.getElementById('productGrid').innerHTML = html;
 }
