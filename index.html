@@ -128,7 +128,20 @@
       background-size: 200% 100%; animation: pulse 1.2s infinite;
     }
     @keyframes pulse { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
-  </style>
+ .cat-tabs {
+  display: flex; gap: 8px; overflow-x: auto; padding: 6px 16px 10px;
+  scrollbar-width: none;
+}
+.cat-tabs::-webkit-scrollbar { display: none; }
+.cat-btn {
+  white-space: nowrap; padding: 8px 14px; border-radius: 20px;
+  border: 1px solid var(--border); background: var(--card); color: var(--text);
+  font-size: 13px; font-weight: 600; cursor: pointer;
+}
+.cat-btn.active {
+  background: var(--text); color: #fff; border-color: var(--text);
+}
+ </style>
   <link rel="preconnect" href="https://google.com">
 </head>
 <body>
@@ -154,6 +167,14 @@
     <button onclick="calcSize()" data-ru="Подобрать" data-uz="Hisoblash">Подобрать</button>
   </div>
   <div class="calc-res" id="calcRes"></div>
+</div>
+<div class="cat-tabs">
+  <button class="cat-btn active" onclick="filterCat('all', this)" data-ru="Все модели" data-uz="Barcha modellar">Все модели</button>
+  <button class="cat-btn" onclick="filterCat('univ', this)" data-ru="Универсальные" data-uz="Universal">Универсальные</button>
+  <button class="cat-btn" onclick="filterCat('women', this)" data-ru="Для неё" data-uz="Ayollar uchun">Для неё</button>
+  <button class="cat-btn" onclick="filterCat('men', this)" data-ru="Для него" data-uz="Erkaklar uchun">Для него</button>
+  <button class="cat-btn" onclick="filterCat('kids', this)" data-ru="Детям" data-uz="Bolalar uchun">Детям</button>
+  <button class="cat-btn" onclick="filterCat('sale', this)" data-ru="Выгодно 🔥" data-uz="Chegirmalar 🔥">Выгодно 🔥</button>
 </div>
 
 <div class="grid" id="productGrid"></div>
@@ -225,6 +246,14 @@ let cart = [];
 let activeProd = null;
 let activeColorIdx = 0;
 let activeSize = null;
+let activeCat = 'all';
+
+function filterCat(cat, btn) {
+  activeCat = cat;
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderGrid();
+}
 
 async function loadProducts() {
   const key = 'barefoot_products';
@@ -296,7 +325,8 @@ async function notifyVisit() {
 
 function renderGrid() {
   const isRu = lang === 'ru';
-  const html = products.map(item => {
+    const filtered = activeCat === 'all' ? products : products.filter(item => item.category === activeCat);
+  const html = filtered.map(item => {
     const title = isRu ? item.name_ru : item.name_uz;
     const range = `${item.sizes[0]}–${item.sizes[item.sizes.length - 1]}`;
     const imgUrl = item.colors[0].img;
