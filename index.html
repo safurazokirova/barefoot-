@@ -141,6 +141,16 @@
 .cat-btn.active {
   background: var(--text); color: #fff; border-color: var(--text);
 }
+.card { position: relative; }
+.sale-badge {
+  position: absolute; top: 8px; left: 8px;
+  background: #D93025; color: #fff; font-size: 11px; font-weight: 800;
+  padding: 4px 8px; border-radius: 8px; z-index: 2;
+}
+.old-price {
+  font-size: 12px; color: var(--muted); text-decoration: line-through;
+  font-weight: 500; margin-right: 6px;
+}
  </style>
   <link rel="preconnect" href="https://google.com">
 </head>
@@ -318,20 +328,30 @@ async function notifyVisit() {
       return;
     }
     const euSize = Math.round((mm + 10) / 6.67);
-    res.innerText = lang === 'ru'
-      ? "Рекомендуемый размер (с запасом 10 мм): ~${euSize} EU"
-      : "Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU";
-  }
+      res.innerText = lang === 'ru'
+    ? `Рекомендуемый размер (с запасом 10 мм): ~${euSize} EU`
+    : `Tavsiya etilgan o'lcham (10 mm zaxira bilan): ~${euSize} EU`;
 
+  }
 function renderGrid() {
   const isRu = lang === 'ru';
-    const filtered = activeCat === 'all' ? products : products.filter(item => item.category === activeCat);
+  const filtered = activeCat === 'all'
+    ? products
+    : activeCat === 'sale'
+      ? products.filter(item => item.category === 'sale' || (item.old_price && item.old_price > item.price))
+      : products.filter(item => item.category === activeCat);
   const html = filtered.map(item => {
     const title = isRu ? item.name_ru : item.name_uz;
     const range = `${item.sizes[0]}–${item.sizes[item.sizes.length - 1]}`;
     const imgUrl = item.colors[0].img;
     const swatches = item.colors.map(col => `<span style="display:inline-block;width:14px;height:14px;border-radius:50%;background:${col.hex};border:1px solid #ccc;"></span>`).join('');
-    return `<div class="card" onclick="openDetail(${item.id})"><img src="${imgUrl}" alt="${title}" decoding="async"><div class="card-body"><div class="card-title">${title}</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${swatches}<span class="card-sub">• ${range}</span></div><div class="card-price">${item.price.toLocaleString()} сум</div><button class="open-btn">${isRu ? "Выбрать цвет и размер" : "Rang va o'lcham tanlash"}</button></div></div>`;
+    const hasSale = item.old_price && item.old_price > item.price;
+    const discount = hasSale ? Math.round((1 - item.price / item.old_price) * 100) : 0;
+    const badgeHtml = hasSale ? `<div class="sale-badge">-${discount}%</div>` : '';
+    const priceHtml = hasSale
+      ? `<span class="old-price">${item.old_price.toLocaleString()}</span>${item.price.toLocaleString()} сум`
+      : `${item.price.toLocaleString()} сум`;
+    return `<div class="card" onclick="openDetail(${item.id})">${badgeHtml}<img src="${imgUrl}" alt="${title}" decoding="async"><div class="card-body"><div class="card-title">${title}</div><div style="display:flex;align-items:center;gap:6px;margin:2px 0;">${swatches}<span class="card-sub">• ${range}</span></div><div class="card-price">${priceHtml}</div><button class="open-btn">${isRu ? "Выбрать цвет и размер" : "Rang va o'lcham tanlash"}</button></div></div>`;
   }).join('');
   document.getElementById('productGrid').innerHTML = html;
 }
@@ -353,7 +373,10 @@ function renderGrid() {
     const color = p.colors.at(activeColorIdx);
     document.getElementById('detTitle').innerText = lang === 'ru' ? p.name_ru : p.name_uz;
     document.getElementById('detImg').src = color.img;
-    document.getElementById('detPrice').innerText = `${p.price.toLocaleString()} сум`;
+     const hasSale = p.old_price && p.old_price > p.price;
+  document.getElementById('detPrice').innerHTML = hasSale
+    ? `<span class="old-price" style="font-size:14px;">${p.old_price.toLocaleString()}</span>${p.price.toLocaleString()} сум`
+    : `${p.price.toLocaleString()} сум`;
 
     const cBox = document.getElementById('detColors');
     cBox.innerHTML = p.colors.map((c, idx) => `
