@@ -158,7 +158,8 @@
 
 <header>
   <div class="brand">Baref<span>oo</span>t UZ</div>
-  <div style="display:flex;gap:8px;align-items:center;">
+   <div style="display:flex;gap:6px;align-items:center;">
+    <button class="lang-btn" onclick="openOrders()" data-ru="Мои заказы" data-uz="Buyurtmalarim">Мои заказы</button>
     <button class="lang-btn" onclick="openManager()" data-ru="Вопросы" data-uz="Savollar">Вопросы</button>
     <button class="lang-btn" onclick="toggleLang()" id="langBtn">O'zbekcha</button>
   </div>
@@ -604,8 +605,10 @@ const left = stock - inCart;
     });
   } catch (e) {}
 
-  const encodedText = encodeURIComponent(text);
-  const managerUrl = 'https://' + 't.me/barefoot_uzb?text=' + encodedText;
+    const encodedText = encodeURIComponent(text);
+  window.lastManagerUrl = 'https://' + 't.me/barefoot_uzb?text=' + encodedText;
+
+  saveOrderHistory(cart);
 
   cart = new Array();
   receiptInput.value = '';
@@ -614,13 +617,8 @@ const left = stock - inCart;
     btn.textContent = lang === 'ru' ? 'Оформить заказ' : 'Buyurtma berish';
   }
   updateCartUI();
-      loadProducts();
-
-  if (tg && tg.openTelegramLink) {
-    tg.openTelegramLink(managerUrl);
-  } else {
-    window.location.href = managerUrl;
-  }
+  closeCart();
+  showOrderSuccess();
 }
 
 function copyCardNum(btn) {
@@ -631,7 +629,86 @@ function copyCardNum(btn) {
   }
  loadProducts();
   notifyVisit();
+function saveOrderHistory(orderCart) {
+  const history = JSON.parse(localStorage.getItem('barefoot_orders') || '[]');
+  const itemsText = orderCart.map(i => `${i.prod.name_ru} (${i.prod.colors.at(i.colorIdx).name_ru}, ${i.size}) × ${i.qty}`).join(', ');
+  const totalSum = orderCart.reduce((sum, i) => sum + i.prod.price * i.qty, 0);
+  history.unshift({
+    id: Math.floor(1000 + Math.random() * 9000),
+    date: new Date().toLocaleDateString('ru-RU'),
+    items: itemsText,
+    total: totalSum
+  });
+  localStorage.setItem('barefoot_orders', JSON.stringify(history));
+}
+
+function showOrderSuccess() {
+  const isRu = lang === 'ru';
+  document.getElementById('succTitle').innerText = isRu ? 'Заказ успешно принят!' : 'Buyurtmangiz qabul qilindi!';
+  document.getElementById('succText').innerText = isRu
+    ? 'Чек об оплате получен. Менеджер скоро свяжется с вами по поводу доставки. Ваш заказ сохранён в разделе «Мои заказы».'
+    : 'To‘lov cheki qabul qilindi. Menejer tez orada yetkazib berish bo‘yicha siz bilan bog‘lanadi.';
+  document.getElementById('succOrdersBtn').innerText = isRu ? 'Посмотреть мои заказы' : 'Mening buyurtmalarim';
+  document.getElementById('succChatBtn').innerText = isRu ? 'Написать менеджеру' : 'Menejerga yozish';
+  document.getElementById('successModal').style.display = 'flex';
+}
+
+function openLastManagerChat() {
+  if (!window.lastManagerUrl) return;
+  if (tg && tg.openTelegramLink) {
+    tg.openTelegramLink(window.lastManagerUrl);
+  } else {
+    window.location.href = window.lastManagerUrl;
+  }
+}
+
+function openOrders() {
+  const isRu = lang === 'ru';
+  document.getElementById('ordModalTitle').innerText = isRu ? 'Мои заказы' : 'Mening buyurtmalarim';
+  const history = JSON.parse(localStorage.getItem('barefoot_orders') || '[]');
+  const box = document.getElementById('ordersList');
+  if (!history.length) {
+    box.innerHTML = `<p style="text-align:center;color:#777;padding:24px 0;">${isRu ? 'У вас пока нет оформленных заказов' : 'Hozircha buyurtmalaringiz yo‘q'}</p>`;
+  } else {
+    box.innerHTML = history.map(o => `
+      <div style="border:1px solid #eee;border-radius:14px;padding:12px;margin-bottom:10px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#777;margin-bottom:6px;">
+          <span>№ ${o.id} • ${o.date}</span>
+          <span style="color:#188038;font-weight:700;">${isRu ? 'Оплачен • Принят' : 'To‘langan • Qabul qilindi'}</span>
+        </div>
+        <div style="font-size:13px;font-weight:600;margin-bottom:6px;">${o.items}</div>
+        <div style="font-size:14px;font-weight:800;">${o.total.toLocaleString()} сум</div>
+      </div>
+    `).join('');
+  }
+  document.getElementById('ordersModal').style.display = 'flex';
+}
 </script>
+<div id="successModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:center;justify-content:center;padding:16px;">
+  <div style="background:#fff;border-radius:20px;padding:24px;max-width:340px;width:100%;text-align:center;">
+    <div style="font-size:46px;margin-bottom:8px;">✅</div>
+    <h3 id="succTitle" style="margin:0 0 8px;font-size:18px;">Заказ успешно принят!</h3>
+    <p id="succText" style="margin:0 0 18px;font-size:13px;color:#555;line-height:1.45;">
+      Чек об оплате получен. Менеджер скоро свяжется с вами по поводу доставки. Ваш заказ сохранён в разделе «Мои заказы».
+    </p>
+    <button id="succOrdersBtn" onclick="document.getElementById('successModal').style.display='none'; openOrders();" style="width:100%;padding:12px;border:none;border-radius:12px;background:#111;color:#fff;font-weight:700;font-size:14px;cursor:pointer;margin-bottom:8px;">
+      Посмотреть мои заказы
+    </button>
+    <button id="succChatBtn" onclick="openLastManagerChat()" style="width:100%;padding:10px;border:1px solid #ddd;border-radius:12px;background:#fff;color:#111;font-weight:600;font-size:13px;cursor:pointer;">
+      Написать менеджеру
+    </button>
+  </div>
+</div>
+
+<div id="ordersModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);z-index:1000;align-items:flex-end;justify-content:center;">
+  <div style="background:#fff;border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:500px;max-height:75vh;overflow-y:auto;">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <h3 id="ordModalTitle" style="margin:0;font-size:18px;">Мои заказы</h3>
+      <button onclick="document.getElementById('ordersModal').style.display='none'" style="border:none;background:#f0f0f0;width:30px;height:30px;border-radius:50%;font-size:16px;cursor:pointer;">✕</button>
+    </div>
+    <div id="ordersList"></div>
+  </div>
+</div>
 </body>
 </html>
 
